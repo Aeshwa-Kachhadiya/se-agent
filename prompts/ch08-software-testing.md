@@ -1,37 +1,3 @@
-# Ch8 — Software Testing Prompt
-
-*Library entry for the Domain-Agnostic Structured Prompt Library. Built on the Structured Prompt Template (8 parts). Source: Sommerville Ch8 slides (Ch8–9 deck, including the "Chapter 8 → Structured Testing Prompt" skeleton).*
-
-**Purpose:** Produce a test plan and runnable tests that show a system meets its requirements and expose its defects, for any project domain.
-
-**Core artifact produced:** Test plan, runnable automated tests (the regression suite), defect reports, and a hand-off block (feeds Ch9 Evolution, where the regression suite is the safety net for every change).
-
-## Parameters
-
-Fill these in before running. Nothing in the prompt below is tied to a domain.
-
-| Parameter | Meaning | Example form |
-| --- | --- | --- |
-| `{{project_name}}` | Name of the system under test | `<system name>` |
-| `{{project_description}}` | One-paragraph description of the system | free text |
-| `{{requirements_doc}}` | Requirements artifact from Ch4 (functional + non-functional) | pasted or attached |
-| `{{system_models}}` | Models artifact from Ch5, including use cases and sequence diagrams | pasted or attached |
-| `{{architecture_doc}}` | Architecture from Ch6 (components, interfaces) | pasted or attached |
-| `{{implementation_artifacts}}` | Ch7 outputs: source code, existing unit tests, interface specs, intent records, observability notes, dependency list | repo path / attached |
-| `{{process_model}}` | Process model chosen in Ch3 (plan-driven / agile / hybrid) | `agile` |
-| `{{language_and_platform}}` | Implementation language, runtime, and target platform | `<language + runtime>` |
-| `{{test_framework}}` | Automated test framework and mocking library | `<framework>` |
-| `{{test_levels_in_scope}}` | Which levels this run covers: any of `unit-audit`, `component`, `system`, `release`, `user` | `component, system` |
-| `{{operational_profile}}` | Expected real-world usage mix and load, or `unknown` | free text / `unknown` |
-| `{{acceptance_criteria}}` | Criteria agreed with the customer or stakeholders, or `none agreed` | free text / `none agreed` |
-| `{{size_budget}}` | Limit on the size of this run's output (for example, maximum number of tests or length of the plan) | `<budget>` |
-
----
-
-## Ch8 — Software Testing: Plan and Build Tests
-
-*Assignment reference: "Produce a test plan and runnable tests for `{{project_name}}` that show the requirements in `{{requirements_doc}}` are met and expose defects, across the levels in `{{test_levels_in_scope}}`."*
-
 ### 1. Role
 
 ```
@@ -373,16 +339,3 @@ This is complete when:
   listed.
 ```
 
----
-
-## Router notes (for the Router Agent)
-
-- **Pre-conditions:** finished Ch4 requirements, Ch5 models, Ch6 architecture, and at least one Ch7 component with its unit tests, interface specs, and observability notes exist.
-- **Running it in stages:** use `{{test_levels_in_scope}}` to split the work across invocations (for example, development-level tests first, `release` in a later invocation with the source code removed from Context). This preserves the independence that release testing requires.
-- **Hand-off to Ch9:** pass forward the regression suite and its run command, the defect list, the known-testing-limits file, and the hand-off block. Ch9 treats the suite as the safety net for every change.
-- **Loop-back triggers (status `loop-back`, naming the phases to revisit):**
-    * Ch7 for defects found in the implementation.
-    * Ch6 for interface mismatches or architectural obligations that cannot be met under test (for example, a performance limit lower than required).
-    * Ch5 for behavior the models do not describe.
-    * Ch4 for requirements that are ambiguous, contradictory, or untestable.
-- **Process techniques selected (for the semester log):** RAG-style grounding, chain-of-thought (partition and boundary reasoning), Tree of Thoughts (risk-based allocation of the size budget), incremental/least-to-most (slice, run, regress), Reflexion (hunt for tests that cannot fail), incremental disclosure. Rationale: testing quality depends on choosing inputs that reveal defects rather than confirm normal use, so the process forces explicit reasoning about partitions, requires every test to be capable of failing, and keeps release testing independent of the code.
