@@ -10,6 +10,7 @@ from conftest import FakeModel, make_prompt, _resp
 def prompts_dir(tmp_path, monkeypatch):
     d = tmp_path / "prompts"; d.mkdir()
     (d / "Alpha.md").write_text(make_prompt("a"))
+    (d / "Beta.md").write_text(make_prompt("b"))
     monkeypatch.setattr(pr, "PROMPTS_DIR", d)
     monkeypatch.setattr(pr, "OUTPUT_DIR", tmp_path / "out")
     return d
@@ -122,7 +123,7 @@ def test_the_report_after_a_call_shows_real_token_counts(monkeypatch, capsys):
 # ---- the spending guard: a run stops itself once it has used too much -----------------------
 
 def _three_step_model(monkeypatch):
-    fake = UsageModel(); fake.script("1", "1", "1", "DONE")
+    fake = UsageModel(); fake.script("1", "2", "1", "DONE")
     monkeypatch.setattr(pr.client.chat, "completions", fake)
     monkeypatch.setattr(pr.time, "sleep", lambda s: None)
     return fake
