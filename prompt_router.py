@@ -234,7 +234,7 @@ class Agent:
                       f"retrying with less earlier work ({int(scales[attempt] * 100)}%).")
 
     def _build_user_message(self, filled, prior_work, scale, lead=""):
-        user_msg = lead + "Proceed with the task as specified above."
+        user_msg = lead + "Proceed with the task as specified above.\n\n" + ENVIRONMENT_NOTE
         if not prior_work:
             return user_msg
         intro = (
@@ -296,6 +296,21 @@ def list_agents(agents=None):
         print(f"    role: {a.role}")
         print(f"    task: {a.task}")
     return agents
+
+
+# Agents here are plain model calls: they cannot run commands, open files or edit a repository.
+# A prompt written for an agent with tools ("run the tests", "edit the repo") can make a careful
+# model refuse to write code at all. This note is added to every agent request, for every project.
+ENVIRONMENT_NOTE = (
+    "ENVIRONMENT: You are running without tools. You cannot execute commands, run tests, open "
+    "files or edit a repository. Deliver all of your work as text in your reply, including complete "
+    "code files where the task calls for them. Where the process says to run, build or execute "
+    "something, write the code or commands and state clearly that they were NOT executed. Never "
+    "claim a result you did not obtain. Do not refuse or stop because tools are unavailable."
+)
+
+# The Router may send the same agent back again, but not forever.
+MAX_SAME_AGENT_IN_A_ROW = 2
 
 
 def takes_project_description(text):
@@ -642,6 +657,13 @@ def _run_router(project_description, starting_agent=None, max_steps=MAX_STEPS,
                 break
             current, reason = route(project_description, agents, steps)
             print(f"\n[route] next: {current or 'DONE'}  -- {reason}\n")
+            recent = [a for a, _ in steps[-MAX_SAME_AGENT_IN_A_ROW:]]
+            if (current and len(recent) == MAX_SAME_AGENT_IN_A_ROW
+                    and all(a == current for a in recent)):
+                print(f"[stop] The Router sent {current} back for the "
+                      f"{MAX_SAME_AGENT_IN_A_ROW + 1}rd time in a row, so the run stops here. "
+                      f"Work so far is saved. Read the last output to see what it keeps asking for.")
+                current = None
     except ModelCallError as e:
         # Stop here, but keep and show everything that already finished.
         print(f"\n[stop] The run ended early: {e}")

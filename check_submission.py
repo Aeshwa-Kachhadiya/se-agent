@@ -168,7 +168,7 @@ def _check(path, prompts_dir, max_typical):
                 how = None
             lead_len = 0 if how != "with its request" else len(text) + 24
             room = (pr.INPUT_TOKEN_BUDGET * pr.CHARS_PER_TOKEN - len(filled) - lead_len
-                    - len("Proceed with the task as specified above.") - 300)
+                    - len("Proceed with the task as specified above.\n\n" + pr.ENVIRONMENT_NOTE) - 300)
             per_output = room // 3                                 # the last agent sees ~3 earlier outputs
             if how is None:
                 r.add("FAIL", f"Agent {aid}",
