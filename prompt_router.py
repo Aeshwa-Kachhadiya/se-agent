@@ -94,7 +94,7 @@ SECTION_NAME_RE = re.compile(
 )
 
 # Placeholders may be written [NAME] (the class template style) or {{NAME}}.
-PLACEHOLDER_RE = re.compile(r"\{\{([A-Z0-9_]+)\}\}|\[([A-Z][A-Z0-9_]{2,})\]")
+PLACEHOLDER_RE = re.compile(r"\{\{([A-Za-z0-9_]+)\}\}|\[([A-Z][A-Z0-9_]{2,})\]")
 
 
 # ---------------------------------------------------------------------------
@@ -218,10 +218,13 @@ class Agent:
         """
         core = extract_core_sections(self.raw, source_filename=self.path.name)
         filled = fill_placeholders(core, project_description)
+        # A prompt does not have to name the project description anywhere. If it has
+        # no placeholder for it, the Router hands the description over with the request.
+        lead = "" if takes_project_description(core) else f"PROJECT DESCRIPTION:\n{project_description}\n\n"
         compacted = [(aid, compact_for_handoff(out)) for aid, out in (prior_work or [])]
         scales = (1.0, 0.6, 0.3) if compacted else (1.0,)
         for attempt, scale in enumerate(scales, start=1):
-            user_msg = self._build_user_message(filled, compacted, scale)
+            user_msg = self._build_user_message(filled, compacted, scale, lead)
             try:
                 return call_model(filled, user_msg, max_tokens=max_tokens)
             except ModelCallError as e:
@@ -230,8 +233,8 @@ class Agent:
                 print(f"  [size] the provider said the request was too large; "
                       f"retrying with less earlier work ({int(scales[attempt] * 100)}%).")
 
-    def _build_user_message(self, filled, prior_work, scale):
-        user_msg = "Proceed with the task as specified above."
+    def _build_user_message(self, filled, prior_work, scale, lead=""):
+        user_msg = lead + "Proceed with the task as specified above."
         if not prior_work:
             return user_msg
         intro = (
@@ -295,6 +298,13 @@ def list_agents(agents=None):
     return agents
 
 
+def takes_project_description(text):
+    """True if the prompt has a placeholder that fill_placeholders will fill with the
+    project description (any name containing DESCRIPTION, in either spelling or case)."""
+    return any("DESCRIPTION" in (m.group(1) or m.group(2)).upper()
+               for m in PLACEHOLDER_RE.finditer(text))
+
+
 def fill_placeholders(text, project_description):
     """
     Generic placeholder rules (no per-prompt knowledge needed):
@@ -306,7 +316,7 @@ def fill_placeholders(text, project_description):
     not through placeholders.
     """
     def replace(match):
-        name = match.group(1) or match.group(2)
+        name = (match.group(1) or match.group(2)).upper()   # {{project_description}} works too
         if name == "INTERACTION_MODE":
             return "autonomous"
         if "DESCRIPTION" in name:
