@@ -27,7 +27,8 @@ def test_loop_back_passes_freshest_output(model, prompts_dir):
     assert "AGENT-OUTPUT-3" in fourth and "AGENT-OUTPUT-1" not in fourth
 
 def test_step_limit_stops_runaway(model, prompts_dir):
-    model.router_script = ['{"next": "ch05_process_model", "reason": "again"}'] * 20
+    pair = ['{"next": "ch05_process_model", "reason": "again"}', '{"next": "ch06_architecture", "reason": "again"}']
+    model.router_script = pair * 10
     r = pr.run_router("Water tracker app.", max_steps=3)
     assert len(r["steps"]) == 3
 
@@ -120,3 +121,25 @@ def test_numeric_answer_given_as_json_number_works(model, prompts_dir):
     model.router_script = ['{"next": 1, "reason": "x"}', '{"next": "DONE", "reason": "y"}']
     r = pr.run_router("Water tracker app.")
     assert len(r["steps"]) == 1
+
+
+# ---- agents run without tools; say so, and do not loop on one agent forever -------------
+def test_every_agent_request_says_there_are_no_tools(model, prompts_dir):
+    run(model, "ch05_process_model", "ch06_architecture", "DONE")
+    assert all(pr.ENVIRONMENT_NOTE in c[2] for c in model.agent_calls())
+
+def test_note_is_in_the_request_not_the_prompt(model, prompts_dir):
+    run(model, "ch05_process_model", "DONE")
+    assert pr.ENVIRONMENT_NOTE not in model.agent_calls()[0][1]
+
+def test_same_agent_three_times_in_a_row_is_stopped(model, prompts_dir):
+    r = run(model, "ch05_process_model", "ch05_process_model", "ch05_process_model", "DONE")
+    assert [s[0] for s in r["steps"]] == ["ch05_process_model"] * 2
+
+def test_two_in_a_row_then_another_agent_is_allowed(model, prompts_dir):
+    r = run(model, "ch05_process_model", "ch05_process_model", "ch06_architecture", "DONE")
+    assert len(r["steps"]) == 3
+
+def test_alternating_agents_are_not_cut_off_early(model, prompts_dir):
+    r = run(model, "ch05_process_model", "ch06_architecture", "ch05_process_model", "ch06_architecture", "DONE")
+    assert len(r["steps"]) == 4
